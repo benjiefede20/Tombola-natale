@@ -1,0 +1,1118 @@
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tombola Italiana Online 🎉</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Fredoka (festivo e tondeggiante) e Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Canvas Confetti per i coriandoli delle vincite -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- Lucide Icons per icone pulite e moderne -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Fredoka', 'sans-serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        rubino: '#C1121F',
+                        rubinoScuro: '#780000',
+                        oro: '#FFB703',
+                        zafferano: '#FB8500',
+                        smeraldo: '#0F766E',
+                        crema: '#FFFDF5',
+                        notte: '#023047',
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 2.5s infinite',
+                        'pop': 'pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        'shake': 'shake 0.5s ease-in-out',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.5)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'rotate(0deg)' },
+                            '25%': { transform: 'rotate(-8deg)' },
+                            '75%': { transform: 'rotate(8deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FFFDF5;
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        
+        /* Stile del fagiolo/segnalino rosso lucido */
+        .fagiolo {
+            position: absolute;
+            inset: 4px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 30% 30%, #ff4d5a, #b91c1c);
+            box-shadow: inset -2px -2px 6px rgba(0,0,0,0.3), 0 4px 6px rgba(185, 28, 28, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            animation: pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+        }
+
+        /* Effetto lucido sul bossolo/palla estratta */
+        .ball-3d {
+            background: radial-gradient(circle at 30% 30%, #ffe066, #fb8500 65%, #c1121f);
+            box-shadow: inset -8px -8px 20px rgba(120,0,0,0.4), 0 15px 30px rgba(193,18,31,0.35);
+        }
+
+        /* Stile cartellone blocchi */
+        .tabellone-cell {
+            transition: all 0.25s ease;
+        }
+        .tabellone-cell.drawn {
+            background: linear-gradient(135deg, #C1121F, #780000);
+            color: #FFD166;
+            transform: scale(1.06);
+            box-shadow: 0 4px 10px rgba(193, 18, 31, 0.4);
+            border-color: #FFB703;
+            font-weight: 700;
+        }
+        .tabellone-cell.last-drawn {
+            background: linear-gradient(135deg, #FFB703, #FB8500);
+            color: #023047;
+            transform: scale(1.15);
+            z-index: 20;
+            box-shadow: 0 0 20px rgba(255, 183, 3, 0.8);
+            border-color: #fff;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Nascondi scrollbar ma permetti lo scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Effetto carta per le cartelle */
+        .cartella-card {
+            background: #ffffff;
+            border: 3px solid #023047;
+            box-shadow: 0 8px 0 #023047, 0 15px 25px rgba(2, 48, 71, 0.15);
+        }
+        .cartella-header-colors-0 { background: linear-gradient(90deg, #C1121F, #E63946); }
+        .cartella-header-colors-1 { background: linear-gradient(90deg, #0F766E, #14B8A6); }
+        .cartella-header-colors-2 { background: linear-gradient(90deg, #023047, #219EBC); }
+        .cartella-header-colors-3 { background: linear-gradient(90deg, #B45309, #F59E0B); }
+        .cartella-header-colors-4 { background: linear-gradient(90deg, #7E22CE, #A855F7); }
+        .cartella-header-colors-5 { background: linear-gradient(90deg, #BE123C, #F43F5E); }
+    </style>
+</head>
+<body class="text-notte min-h-screen flex flex-col">
+
+    <!-- NAVBAR / HEADER SUPERIORE -->
+    <header class="bg-rubino text-white shadow-lg border-b-4 border-oro sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="location.href = location.pathname">
+                <span class="text-3xl">🎄</span>
+                <div>
+                    <h1 class="font-display text-xl sm:text-2xl font-bold leading-none tracking-wide text-oro">TOMBOLA</h1>
+                    <span class="text-xs font-semibold uppercase tracking-widest text-white/90">Italiana Live</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- Badge Stanza (visibile quando si è in una stanza) -->
+                <div id="header-room-badge" class="hidden bg-notte/40 border border-oro/50 px-3 py-1 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                    Stanza: <span id="header-room-code" class="text-oro font-display tracking-wider">----</span>
+                </div>
+
+                <!-- Pulsante Audio Mute/Unmute -->
+                <button id="btn-sound" onclick="toggleSound()" class="p-2 rounded-full bg-white/10 hover:bg-white/20 transition" title="Attiva/Disattiva suoni">
+                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- TOAST / BANNER FESTIVO PER VINCITE E NOTIFICHE -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- CONTENITORE PRINCIPALE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 flex flex-col">
+
+        <!-- ==========================================
+             SCHERMATA 1: LOBBY INIZIALE
+             ========================================== -->
+        <section id="view-lobby" class="flex-1 flex flex-col items-center justify-center py-6 sm:py-12">
+            <div class="text-center mb-8 animate-pop">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-oro text-rubino text-4xl shadow-xl border-4 border-rubino mb-4">
+                    🎱
+                </div>
+                <h2 class="font-display text-4xl sm:text-5xl font-bold text-rubino mb-2">Benvenuti a Tombola!</h2>
+                <p class="text-slate-600 text-base sm:text-lg max-w-md mx-auto">Gioca dal vivo con amici e famiglia: proietta il Tabellone e partecipa con il tuo smartphone inquadrando il QR Code.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl">
+                <!-- Card HOST (Tabellone) -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border-4 border-rubino shadow-xl hover:-translate-y-1 transition flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-red-100 text-rubino flex items-center justify-center mb-4">
+                        <i data-lucide="tv" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="font-display text-2xl font-bold text-notte mb-2">Host (Tabellone)</h3>
+                    <p class="text-slate-500 text-sm mb-6">Crea una nuova partita, mostra il tabellone 1-90, estrai i numeri e genera il QR code per i giocatori.</p>
+                    <button onclick="startAsHost()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-b from-rubino to-rubinoScuro text-white font-display text-xl font-bold shadow-lg shadow-red-500/30 hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2">
+                        <i data-lucide="play-circle" class="w-6 h-6"></i>
+                        Crea Tabellone
+                    </button>
+                </div>
+
+                <!-- Card GIOCATORE (Cartelle) -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border-4 border-smeraldo shadow-xl hover:-translate-y-1 transition flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-teal-100 text-smeraldo flex items-center justify-center mb-4">
+                        <i data-lucide="smartphone" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="font-display text-2xl font-bold text-notte mb-2">Giocatore (Cartelle)</h3>
+                    <p class="text-slate-500 text-sm mb-4">Inserisci il codice della stanza mostrato sul Tabellone per unirti e scegliere le tue cartelle.</p>
+                    <div class="w-full flex gap-2 mb-3">
+                        <input id="lobby-room-input" type="text" maxlength="6" placeholder="CODICE (es. A1B2)" class="flex-1 uppercase text-center font-display text-lg font-bold tracking-widest border-2 border-slate-300 rounded-xl px-3 py-3 focus:outline-none focus:border-smeraldo">
+                    </div>
+                    <button onclick="joinFromLobby()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-b from-teal-600 to-smeraldo text-white font-display text-xl font-bold shadow-lg shadow-teal-500/30 hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2">
+                        <i data-lucide="ticket" class="w-6 h-6"></i>
+                        Unisciti alla Partita
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SCHERMATA 2: VISTA HOST (TABELLONE)
+             ========================================== -->
+        <section id="view-host" class="hidden flex-1 flex flex-col gap-6">
+            
+            <!-- Riga Superiore: Controlli Estrazione + QR Code + Tracker Premi -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                
+                <!-- Box Estrazione Numero -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-5 border-4 border-oro shadow-xl flex flex-col items-center justify-between text-center">
+                    <div class="w-full flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Ultimo Numero</span>
+                        <span id="host-drawn-count" class="text-xs font-bold bg-notte text-oro px-2.5 py-1 rounded-full">0 / 90</span>
+                    </div>
+
+                    <!-- Bossolo 3D Animato -->
+                    <div class="my-3 flex flex-col items-center">
+                        <div id="host-last-ball" class="ball-3d w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center border-4 border-white shadow-2xl transition-transform">
+                            <span id="host-last-number" class="font-display text-6xl sm:text-7xl font-bold text-white drop-shadow-md">--</span>
+                        </div>
+                        <div id="host-smorfia" class="mt-3 min-h-[2rem] font-display text-lg font-semibold text-rubino italic">
+                            Pronto per iniziare!
+                        </div>
+                    </div>
+
+                    <!-- Pulsanti Azione -->
+                    <div class="w-full flex flex-col gap-2.5 mt-2">
+                        <button id="btn-draw" onclick="drawNextNumber()" class="w-full py-4 rounded-2xl bg-gradient-to-b from-oro to-zafferano text-notte font-display text-2xl font-bold shadow-[0_6px_0_#b45309] active:translate-y-1 active:shadow-[0_2px_0_#b45309] transition flex items-center justify-center gap-2">
+                            <i data-lucide="dices" class="w-7 h-7"></i>
+                            ESTRAI NUMERO
+                        </button>
+                        <div class="flex gap-2">
+                            <button onclick="confirmResetGame()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-red-100 hover:text-rubino text-slate-600 font-bold text-sm transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                Nuova Partita
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box Tracker Premi + Cronologia -->
+                <div class="lg:col-span-4 bg-white rounded-3xl p-5 border-4 border-notte shadow-xl flex flex-col">
+                    <h3 class="font-display text-xl font-bold text-notte mb-3 flex items-center gap-2">
+                        <i data-lucide="trophy" class="w-6 h-6 text-oro"></i>
+                        Premi in Palio
+                    </h3>
+                    <div id="host-prizes-list" class="flex flex-col gap-2.5 flex-1">
+                        <!-- Popolato dinamicamente via JS -->
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-100">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Ultimi 6 estratti</span>
+                        <div id="host-history" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                            <span class="text-sm text-slate-400 italic">Nessun numero estratto</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box QR Code e Giocatori -->
+                <div class="lg:col-span-3 bg-white rounded-3xl p-5 border-4 border-smeraldo shadow-xl flex flex-col items-center text-center">
+                    <h3 class="font-display text-lg font-bold text-smeraldo mb-2 flex items-center gap-1.5">
+                        <i data-lucide="qr-code" class="w-5 h-5"></i>
+                        Scansiona e Gioca!
+                    </h3>
+                    <div class="bg-white p-2 rounded-2xl border-2 border-slate-200 shadow-inner mb-3">
+                        <img id="host-qr-img" src="" alt="QR Code Stanza" class="w-36 h-36 rounded-lg">
+                    </div>
+                    <p class="text-xs text-slate-500 mb-2">Codice stanza: <strong id="host-room-code-display" class="text-notte text-sm font-display tracking-widest">----</strong></p>
+                    <button onclick="copyInviteLink()" class="w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-smeraldo font-bold text-sm border border-teal-200 transition flex items-center justify-center gap-1.5 mb-3">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        Copia Link Invito
+                    </button>
+                    <div class="w-full text-left border-t border-slate-100 pt-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase flex items-center gap-1">
+                            <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                            Giocatori (<span id="host-players-count">0</span>)
+                        </span>
+                        <div id="host-players-list" class="flex flex-wrap gap-1 mt-1.5 max-h-16 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabellone 1-90 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-6 border-4 border-rubino shadow-2xl">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display text-2xl sm:text-3xl font-bold text-rubino flex items-center gap-2">
+                        <span>📋</span> Tabellone (1 - 90)
+                    </h2>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-500 hidden sm:inline">I numeri estratti si illuminano automaticamente</span>
+                </div>
+                <div id="host-board-grid" class="grid grid-cols-10 gap-1.5 sm:gap-2.5">
+                    <!-- 90 celle generate da JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SCHERMATA 3: SETUP GIOCATORE (NOME & N° CARTELLE)
+             ========================================== -->
+        <section id="view-player-setup" class="hidden flex-1 flex items-center justify-center py-6">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border-4 border-smeraldo shadow-2xl w-full max-w-md text-center animate-pop">
+                <div class="w-16 h-16 rounded-full bg-teal-100 text-smeraldo flex items-center justify-center mx-auto mb-3 text-3xl">
+                    🎟️
+                </div>
+                <h2 class="font-display text-3xl font-bold text-notte mb-1">Entra in Partita</h2>
+                <p class="text-slate-500 text-sm mb-6">Stanza: <strong id="setup-room-code" class="text-rubino font-display tracking-widest text-base">----</strong></p>
+
+                <div class="text-left mb-5">
+                    <label class="block text-sm font-bold text-notte mb-1.5">Il tuo Nome / Nickname</label>
+                    <input id="player-name-input" type="text" maxlength="16" placeholder="Es. Marco, Nonna Maria..." class="w-full border-2 border-slate-300 rounded-xl px-4 py-3 font-semibold focus:outline-none focus:border-smeraldo text-lg">
+                </div>
+
+                <div class="text-left mb-6">
+                    <label class="block text-sm font-bold text-notte mb-2">Quante cartelle vuoi?</label>
+                    <div class="grid grid-cols-6 gap-2" id="card-count-selector">
+                        <!-- Bottoni 1-6 -->
+                        <button type="button" onclick="selectCardCount(1)" data-count="1" class="count-btn py-3 rounded-xl font-display text-xl font-bold border-2 border-slate-200 bg-slate-50 hover:border-smeraldo transition">1</button>
+                        <button type="button" onclick="selectCardCount(2)" data-count="2" class="count-btn py-3 rounded-xl font-display text-xl font-bold border-2 border-smeraldo bg-smeraldo text-white shadow-md transition">2</button>
+                        <button type="button" onclick="selectCardCount(3)" data-count="3" class="count-btn py-3 rounded-xl font-display text-xl font-bold border-2 border-slate-200 bg-slate-50 hover:border-smeraldo transition">3</button>
+                        <button type="button" onclick="selectCardCount(4)" data-count="4" class="count-btn py-3 rounded-xl font-display text-xl font-bold border-2 border-slate-200 bg-slate-50 hover:border-smeraldo transition">4</button>
+                        <button type="button" onclick="selectCardCount(5)" data-count="5" class="count-btn py-3 rounded-xl font-display text-xl font-bold border-2 border-slate-200 bg-slate-50 hover:border-smeraldo transition">5</button>
+                        <button type="button" onclick="selectCardCount(6)" data-count="6" class="count-btn py-3 rounded-xl font-display text-xl font-bold border-2 border-slate-200 bg-slate-50 hover:border-smeraldo transition">6</button>
+                    </div>
+                </div>
+
+                <button onclick="confirmPlayerSetup()" class="w-full py-4 rounded-2xl bg-gradient-to-b from-teal-600 to-smeraldo text-white font-display text-xl font-bold shadow-lg shadow-teal-500/30 hover:brightness-110 active:scale-95 transition">
+                    Genera le mie Cartelle! 🚀
+                </button>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SCHERMATA 4: VISTA GIOCATORE (CARTELLE)
+             ========================================== -->
+        <section id="view-player" class="hidden flex-1 flex flex-col gap-4 pb-12">
+            
+            <!-- Barra fissa in alto con Ultimo Numero Estratto -->
+            <div class="bg-notte text-white rounded-2xl p-3 sm:p-4 shadow-xl flex items-center justify-between gap-3 border-2 border-oro">
+                <div class="flex items-center gap-3">
+                    <div class="ball-3d w-14 h-14 rounded-full flex items-center justify-center border-2 border-white shrink-0">
+                        <span id="player-last-number" class="font-display text-2xl font-bold text-white">--</span>
+                    </div>
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-oro font-bold">Ultimo estratto</div>
+                        <div id="player-smorfia" class="text-xs sm:text-sm text-white/90 font-medium line-clamp-1">In attesa del tabellone...</div>
+                    </div>
+                </div>
+                <div class="hidden sm:flex items-center gap-1.5" id="player-history"></div>
+            </div>
+
+            <!-- Tracker Premi Compatto -->
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-1" id="player-prizes-bar">
+                <!-- Badge premi popolati da JS -->
+            </div>
+
+            <!-- Area Notifica Premio Rilevato ("Dichiara AMBO!") -->
+            <div id="player-claim-banner" class="hidden animate-pop bg-gradient-to-r from-oro via-yellow-300 to-oro p-4 rounded-2xl border-4 border-rubino shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3 text-center sm:text-left">
+                    <span class="text-3xl animate-bounce">🎉</span>
+                    <div>
+                        <div class="font-display text-2xl font-bold text-rubino leading-none" id="claim-prize-title">HAI FATTO AMBO!</div>
+                        <div class="text-xs font-bold text-notte mt-1">Tutti i numeri sono stati verificati!</div>
+                    </div>
+                </div>
+                <button onclick="claimDetectedPrize()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-rubino text-white font-display text-lg font-bold shadow-lg hover:scale-105 active:scale-95 transition animate-pulse">
+                    DICHIARA ORA! 🏆
+                </button>
+            </div>
+
+            <!-- Griglia Cartelle del Giocatore -->
+            <div id="player-cards-container" class="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-1">
+                <!-- Cartelle generate dinamicamente -->
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- MODALE PERSONALIZZATO (sostituisce confirm/alert) -->
+    <div id="custom-modal" class="hidden fixed inset-0 bg-notte/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full border-4 border-rubino shadow-2xl text-center animate-pop">
+            <h3 id="modal-title" class="font-display text-2xl font-bold text-notte mb-2">Conferma</h3>
+            <p id="modal-message" class="text-slate-600 text-sm mb-6">Sei sicuro?</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition">Annulla</button>
+                <button id="modal-confirm-btn" class="flex-1 py-3 rounded-xl bg-rubino font-bold text-white hover:bg-rubinoScuro transition">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         SCRIPT PRINCIPALE E SINCRONIZZAZIONE FIREBASE
+         ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection, addDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- INIZIALIZZAZIONE FIREBASE ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'tombola-italiana-live';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        
+        let app, db, auth;
+        let currentUser = null;
+
+        // Smorfia Napoletana semplificata (1-90)
+        const SMORFIA = {
+            1:"L'Italia", 2:"La bambina", 3:"La gatta", 4:"Il maiale", 5:"La mano", 6:"Quella che guarda in terra",
+            7:"Il vaso", 8:"La Madonna", 9:"La figliolanza", 10:"I fagioli", 11:"I topolini", 12:"Il soldato",
+            13:"Sant'Antonio", 14:"L'ubriaco", 15:"Il ragazzo", 16:"Il fondo", 17:"La disgrazia", 18:"Il sangue",
+            19:"La risata", 20:"La festa", 21:"La donna nuda", 22:"Il pazzo", 23:"Lo scemo", 24:"Le guardie",
+            25:"Natale", 26:"Nannina", 27:"Il pitale", 28:"Le tette", 29:"Il padre dei bambini", 30:"Le palle del tenente",
+            31:"Il padrone di casa", 32:"Il capitone", 33:"Gli anni di Cristo", 34:"La testa", 35:"L'uccellino",
+            36:"Le nacchere", 37:"Il monaco", 38:"Le bastonate", 39:"La corda al collo", 40:"La noia",
+            41:"Il coltello", 42:"Il caffè", 43:"La donna al balcone", 44:"La prigione", 45:"Il vino buono",
+            46:"I soldi", 47:"Il morto", 48:"Il morto che parla", 49:"La carne", 50:"Il pane", 51:"Il giardino",
+            52:"La mamma", 53:"Il vecchio", 54:"Il cappello", 55:"La musica", 56:"La caduta", 57:"Il gobbo",
+            58:"Il pacco", 59:"I peli", 60:"Il lamento", 61:"Il cacciatore", 62:"Il morto ammazzato", 63:"La sposa",
+            64:"La marsina", 65:"Il pianto", 66:"Le due zitelle", 67:"Il totano", 68:"La zuppa cotta", 69:"Sottosopra",
+            70:"Il palazzo", 71:"L'ommo 'e merda", 72:"La meraviglia", 73:"L'ospedale", 74:"La grotta",
+            75:"Pulcinella", 76:"La fontana", 77:"I diavoli", 78:"La bella figlia", 79:"Il ladro", 80:"La bocca",
+            81:"I fiori", 82:"La tavola imbandita", 83:"Il maltempo", 84:"La chiesa", 85:"Le anime del purgatorio",
+            86:"La bottega", 87:"I pidocchi", 88:"I caciocavalli", 89:"La vecchia", 90:"La paura"
+        };
+
+        const PRIZE_ORDER = ['ambo', 'terna', 'quaterna', 'cinquina', 'tombola'];
+        const PRIZE_LABELS = {
+            ambo: 'AMBO',
+            terna: 'TERNA',
+            quaterna: 'QUATERNA',
+            cinquina: 'CINQUINA',
+            tombola: 'TOMBOLA'
+        };
+        const PRIZE_COLORS = {
+            ambo: 'bg-emerald-100 text-emerald-800 border-emerald-400',
+            terna: 'bg-sky-100 text-sky-800 border-sky-400',
+            quaterna: 'bg-amber-100 text-amber-800 border-amber-400',
+            cinquina: 'bg-purple-100 text-purple-800 border-purple-400',
+            tombola: 'bg-red-100 text-rubino border-rubino'
+        };
+
+        // --- STATO LOCALE ---
+        let state = {
+            role: null, // 'host' o 'player'
+            roomCode: null,
+            playerName: '',
+            selectedCardCount: 2,
+            cards: [], // array di cartelle (matrice 3x9)
+            marked: {}, // { `${cardIdx}-${num}`: true }
+            drawnNumbers: [],
+            prizes: {}, // { ambo: { winner: 'Nome', cardIndex: 0, timestamp: ... } }
+            players: [],
+            pendingClaim: null, // { prize, cardIdx }
+            soundEnabled: true
+        };
+
+        let unsubscribeRoom = null;
+        let lastAnnouncedPrizeCount = 0;
+
+        // --- SINTETIZZATORE SUONI (Web Audio API) ---
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx;
+        }
+        window.toggleSound = () => {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            btn.innerHTML = state.soundEnabled ? `<i data-lucide="volume-2" class="w-5 h-5"></i>` : `<i data-lucide="volume-x" class="w-5 h-5 opacity-60"></i>`;
+            lucide.createIcons();
+        };
+
+        function playDrawSound() {
+            if (!state.soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.25);
+            } catch(e){}
+        }
+
+        function playWinFanfare() {
+            if (!state.soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // Do, Mi, Sol, Do alto
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.12);
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.12 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + i * 0.12);
+                    osc.stop(ctx.currentTime + i * 0.12 + 0.4);
+                });
+            } catch(e){}
+        }
+
+        function fireConfetti(isTombola = false) {
+            const count = isTombola ? 200 : 90;
+            confetti({
+                particleCount: count,
+                spread: 85,
+                origin: { y: 0.6 },
+                colors: ['#C1121F', '#FFB703', '#0F766E', '#FB8500', '#ffffff']
+            });
+            if (isTombola) {
+                setTimeout(() => {
+                    confetti({ particleCount: 150, angle: 60, spread: 70, origin: { x: 0 } });
+                    confetti({ particleCount: 150, angle: 120, spread: 70, origin: { x: 1 } });
+                }, 400);
+            }
+        }
+
+        // --- TOAST NOTIFICHE ---
+        function showToast(title, subtitle = '', type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'win' 
+                ? 'bg-gradient-to-r from-rubino to-rubinoScuro text-white border-oro' 
+                : 'bg-notte text-white border-white/20';
+            
+            toast.className = `${bgClass} border-2 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-pop pointer-events-auto`;
+            toast.innerHTML = `
+                <span class="text-2xl">${type === 'win' ? '🏆' : '🔔'}</span>
+                <div>
+                    <div class="font-display text-lg font-bold leading-tight">${title}</div>
+                    ${subtitle ? `<div class="text-xs opacity-90">${subtitle}</div>` : ''}
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, type === 'win' ? 5000 : 3000);
+        }
+
+        // --- MODALE ---
+        let modalCallback = null;
+        function showModal(title, message, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            modalCallback = onConfirm;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+        window.closeModal = () => {
+            document.getElementById('custom-modal').classList.add('hidden');
+            modalCallback = null;
+        };
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+            if (modalCallback) modalCallback();
+            closeModal();
+        });
+
+        // --- INIT FIREBASE AUTH ---
+        async function initFirebase() {
+            if (!firebaseConfig) return false;
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                return true;
+            } catch (err) {
+                console.error("Errore auth Firebase:", err);
+                return false;
+            }
+        }
+
+        // --- NAVIGAZIONE VISTE ---
+        function showView(viewId) {
+            ['view-lobby', 'view-host', 'view-player-setup', 'view-player'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+            if (state.roomCode) {
+                document.getElementById('header-room-badge').classList.remove('hidden');
+                document.getElementById('header-room-code').textContent = state.roomCode;
+            }
+            lucide.createIcons();
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        }
+
+        // --- RIFERIMENTO DOCUMENTO STANZA ---
+        function getRoomDocRef(code) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'tombola_rooms', code);
+        }
+
+        // --- LISTENER IN TEMPO REALE ---
+        function listenToRoom(code) {
+            if (unsubscribeRoom) unsubscribeRoom();
+            if (!db) return;
+
+            unsubscribeRoom = onSnapshot(getRoomDocRef(code), (snap) => {
+                if (!snap.exists()) return;
+                const data = snap.data();
+                const prevLen = state.drawnNumbers.length;
+                state.drawnNumbers = data.drawnNumbers || [];
+                state.prizes = data.prizes || {};
+                state.players = data.players || [];
+
+                // Se è stato estratto un nuovo numero, fai un suono
+                if (state.drawnNumbers.length > prevLen && state.role === 'player') {
+                    playDrawSound();
+                }
+
+                // Controlla se ci sono nuovi premi vinti per festeggiare su tutti gli schermi!
+                const prizeKeys = Object.keys(state.prizes);
+                if (prizeKeys.length > lastAnnouncedPrizeCount) {
+                    const lastPrizeKey = prizeKeys.sort((a,b) => (state.prizes[b].timestamp || 0) - (state.prizes[a].timestamp || 0))[0];
+                    const winnerInfo = state.prizes[lastPrizeKey];
+                    if (winnerInfo) {
+                        playWinFanfare();
+                        fireConfetti(lastPrizeKey === 'tombola');
+                        showToast(`${PRIZE_LABELS[lastPrizeKey]}!`, `Vinto da ${winnerInfo.winner}! 🎉`, 'win');
+                    }
+                }
+                lastAnnouncedPrizeCount = prizeKeys.length;
+
+                // Aggiorna UI
+                if (state.role === 'host') {
+                    renderHostUI();
+                } else if (state.role === 'player') {
+                    renderPlayerHeaderAndPrizes();
+                    checkPlayerPrizes();
+                }
+            }, (err) => {
+                console.error("Errore sync stanza:", err);
+            });
+        }
+
+        // ==========================================
+        // LOGICA HOST (TABELLONE)
+        // ==========================================
+        window.startAsHost = async () => {
+            state.role = 'host';
+            state.roomCode = generateRoomCode();
+            state.drawnNumbers = [];
+            state.prizes = {};
+            state.players = [];
+            lastAnnouncedPrizeCount = 0;
+
+            buildHostBoard();
+            renderHostUI();
+            showView('view-host');
+
+            // Genera QR Code
+            const inviteUrl = `${location.origin}${location.pathname}?room=${state.roomCode}&role=player`;
+            document.getElementById('host-room-code-display').textContent = state.roomCode;
+            document.getElementById('host-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(inviteUrl)}&color=023047&bgcolor=ffffff`;
+
+            // Salva su Firestore
+            if (db && currentUser) {
+                try {
+                    await setDoc(getRoomDocRef(state.roomCode), {
+                        createdAt: Date.now(),
+                        drawnNumbers: [],
+                        prizes: {},
+                        players: []
+                    });
+                    listenToRoom(state.roomCode);
+                } catch (e) {
+                    console.error("Errore creazione stanza:", e);
+                }
+            }
+        };
+
+        function buildHostBoard() {
+            const grid = document.getElementById('host-board-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 90; i++) {
+                const cell = document.createElement('div');
+                cell.id = `board-num-${i}`;
+                cell.className = 'tabellone-cell aspect-square flex items-center justify-center rounded-xl border-2 border-slate-200 bg-slate-50 font-display text-lg sm:text-2xl font-bold text-notte select-none';
+                cell.textContent = i;
+                grid.appendChild(cell);
+            }
+        }
+
+        function renderHostUI() {
+            const drawn = state.drawnNumbers;
+            const last = drawn.length > 0 ? drawn[drawn.length - 1] : null;
+
+            // Contatore
+            document.getElementById('host-drawn-count').textContent = `${drawn.length} / 90`;
+            document.getElementById('host-last-number').textContent = last !== null ? last : '--';
+            document.getElementById('host-smorfia').textContent = last !== null ? `"${SMORFIA[last]}"` : 'Pronto per iniziare!';
+
+            // Aggiorna celle tabellone
+            for (let i = 1; i <= 90; i++) {
+                const el = document.getElementById(`board-num-${i}`);
+                if (!el) continue;
+                el.classList.remove('drawn', 'last-drawn');
+                if (i === last) {
+                    el.classList.add('last-drawn');
+                } else if (drawn.includes(i)) {
+                    el.classList.add('drawn');
+                }
+            }
+
+            // Cronologia ultimi 6
+            const hist = document.getElementById('host-history');
+            if (drawn.length === 0) {
+                hist.innerHTML = `<span class="text-sm text-slate-400 italic">Nessun numero estratto</span>`;
+            } else {
+                const recent = [...drawn].reverse().slice(0, 6);
+                hist.innerHTML = recent.map((n, idx) => `
+                    <span class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center font-display font-bold text-sm ${idx === 0 ? 'bg-oro text-notte ring-2 ring-rubino' : 'bg-rubino/10 text-rubino'}">${n}</span>
+                `).join('');
+            }
+
+            // Premi
+            const prizesList = document.getElementById('host-prizes-list');
+            prizesList.innerHTML = PRIZE_ORDER.map(p => {
+                const won = state.prizes[p];
+                return `
+                    <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border-2 ${won ? PRIZE_COLORS[p] : 'border-slate-100 bg-slate-50 text-slate-400'}">
+                        <span class="font-display font-bold tracking-wide flex items-center gap-2">
+                            ${won ? '🏆' : '⚪'} ${PRIZE_LABELS[p]}
+                        </span>
+                        <span class="text-xs font-bold ${won ? '' : 'italic'}">
+                            ${won ? won.winner : 'In attesa'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            // Giocatori
+            document.getElementById('host-players-count').textContent = state.players.length;
+            const pList = document.getElementById('host-players-list');
+            pList.innerHTML = state.players.map(name => `
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-smeraldo border border-teal-200 text-xs font-bold">${name}</span>
+            `).join('');
+        }
+
+        window.drawNextNumber = async () => {
+            if (state.drawnNumbers.length >= 90) {
+                showToast('Tutti i numeri sono usciti!', 'Inizia una nuova partita.');
+                return;
+            }
+            const available = [];
+            for (let i = 1; i <= 90; i++) {
+                if (!state.drawnNumbers.includes(i)) available.push(i);
+            }
+            const nextNum = available[Math.floor(Math.random() * available.length)];
+            state.drawnNumbers.push(nextNum);
+
+            // Animazione bossolo
+            const ball = document.getElementById('host-last-ball');
+            ball.classList.remove('animate-pop');
+            void ball.offsetWidth; // trigger reflow
+            ball.classList.add('animate-pop');
+            playDrawSound();
+
+            renderHostUI();
+
+            // Aggiorna Firestore
+            if (db && currentUser) {
+                try {
+                    await updateDoc(getRoomDocRef(state.roomCode), {
+                        drawnNumbers: arrayUnion(nextNum)
+                    });
+                } catch (e) {
+                    console.error("Errore estrazione:", e);
+                }
+            }
+        };
+
+        window.copyInviteLink = () => {
+            const inviteUrl = `${location.origin}${location.pathname}?room=${state.roomCode}&role=player`;
+            const temp = document.createElement('input');
+            temp.value = inviteUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Link copiato!', 'Invialo agli amici su WhatsApp.');
+        };
+
+        window.confirmResetGame = () => {
+            showModal('Nuova Partita?', 'Vuoi azzerare tutti i numeri estratti e i premi vinti?', async () => {
+                state.drawnNumbers = [];
+                state.prizes = {};
+                lastAnnouncedPrizeCount = 0;
+                renderHostUI();
+                if (db && currentUser) {
+                    await updateDoc(getRoomDocRef(state.roomCode), {
+                        drawnNumbers: [],
+                        prizes: {}
+                    });
+                }
+                showToast('Nuova partita iniziata!', 'Buona fortuna a tutti!');
+            });
+        };
+
+        // ==========================================
+        // LOGICA GIOCATORE (CARTELLE)
+        // ==========================================
+        window.joinFromLobby = () => {
+            const code = document.getElementById('lobby-room-input').value.trim().toUpperCase();
+            if (!code || code.length < 3) {
+                showToast('Codice non valido', 'Inserisci il codice mostrato sul tabellone.');
+                return;
+            }
+            enterPlayerSetup(code);
+        };
+
+        function enterPlayerSetup(code) {
+            state.role = 'player';
+            state.roomCode = code;
+            document.getElementById('setup-room-code').textContent = code;
+            showView('view-player-setup');
+        }
+
+        window.selectCardCount = (count) => {
+            state.selectedCardCount = count;
+            document.querySelectorAll('.count-btn').forEach(btn => {
+                const isSelected = Number(btn.dataset.count) === count;
+                btn.className = isSelected
+                    ? 'count-btn py-3 rounded-xl font-display text-xl font-bold border-2 border-smeraldo bg-smeraldo text-white shadow-md transition'
+                    : 'count-btn py-3 rounded-xl font-display text-xl font-bold border-2 border-slate-200 bg-slate-50 hover:border-smeraldo transition';
+            });
+        };
+
+        window.confirmPlayerSetup = async () => {
+            const name = document.getElementById('player-name-input').value.trim();
+            if (!name) {
+                showToast('Inserisci il tuo nome!', 'Così sapremo chi ha vinto Ambo o Tombola.');
+                return;
+            }
+            state.playerName = name;
+            state.marked = {};
+            state.cards = [];
+            for (let i = 0; i < state.selectedCardCount; i++) {
+                state.cards.push(generateItalianTombolaCard());
+            }
+
+            renderPlayerCards();
+            showView('view-player');
+
+            if (db && currentUser) {
+                try {
+                    await updateDoc(getRoomDocRef(state.roomCode), {
+                        players: arrayUnion(name)
+                    });
+                    listenToRoom(state.roomCode);
+                } catch (e) {
+                    console.error("Errore ingresso stanza:", e);
+                }
+            }
+        };
+
+        // --- GENERATORE AUTENTICO CARTELLE ITALIANE (3x9, 15 numeri, 5 per riga) ---
+        function generateItalianTombolaCard() {
+            const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
+            const colRanges = [
+                [1,9], [10,19], [20,29], [30,39], [40,49], [50,59], [60,69], [70,79], [80,90]
+            ];
+
+            // Scegliamo quante cifre per colonna (totale 15, min 1 max 3 per colonna)
+            const colCounts = Array(9).fill(1); // 9 usati
+            let remaining = 6;
+            while (remaining > 0) {
+                const c = Math.floor(Math.random() * 9);
+                if (colCounts[c] < 3) {
+                    colCounts[c]++;
+                    remaining--;
+                }
+            }
+
+            // Generiamo i numeri unici ordinati per ogni colonna
+            const colNumbers = colCounts.map((count, c) => {
+                const [min, max] = colRanges[c];
+                const nums = [];
+                while (nums.length < count) {
+                    const n = Math.floor(Math.random() * (max - min + 1)) + min;
+                    if (!nums.includes(n)) nums.push(n);
+                }
+                return nums.sort((a, b) => a - b);
+            });
+
+            // Assegniamo le 3 righe garantendo esattamente 5 numeri per riga
+            const rowCounts = [0, 0, 0];
+            // Prima le colonne con 3 numeri
+            colCounts.forEach((cnt, c) => {
+                if (cnt === 3) {
+                    grid[0][c] = colNumbers[c][0];
+                    grid[1][c] = colNumbers[c][1];
+                    grid[2][c] = colNumbers[c][2];
+                    rowCounts[0]++; rowCounts[1]++; rowCounts[2]++;
+                }
+            });
+            // Poi quelle con 2 numeri
+            colCounts.forEach((cnt, c) => {
+                if (cnt === 2) {
+                    const rows = [0, 1, 2].sort((a, b) => rowCounts[a] - rowCounts[b] || Math.random() - 0.5);
+                    const picked = [rows[0], rows[1]].sort((a, b) => a - b);
+                    grid[picked[0]][c] = colNumbers[c][0];
+                    grid[picked[1]][c] = colNumbers[c][1];
+                    rowCounts[picked[0]]++;
+                    rowCounts[picked[1]]++;
+                }
+            });
+            // Infine quelle con 1 numero
+            colCounts.forEach((cnt, c) => {
+                if (cnt === 1) {
+                    const rows = [0, 1, 2].filter(r => rowCounts[r] < 5).sort((a, b) => rowCounts[a] - rowCounts[b] || Math.random() - 0.5);
+                    const r = rows[0];
+                    grid[r][c] = colNumbers[c][0];
+                    rowCounts[r]++;
+                }
+            });
+
+            return grid;
+        }
+
+        function renderPlayerCards() {
+            const container = document.getElementById('player-cards-container');
+            container.innerHTML = state.cards.map((card, cardIdx) => {
+                const headerClass = `cartella-header-colors-${cardIdx % 6}`;
+                return `
+                    <div class="cartella-card rounded-3xl overflow-hidden flex flex-col">
+                        <div class="${headerClass} text-white px-4 py-2.5 flex items-center justify-between">
+                            <span class="font-display font-bold text-lg tracking-wide">Cartella #${cardIdx + 1}</span>
+                            <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">${state.playerName}</span>
+                        </div>
+                        <div class="p-2 sm:p-3 bg-crema grid grid-rows-3 gap-1.5 sm:gap-2">
+                            ${card.map((row, rIdx) => `
+                                <div class="grid grid-cols-9 gap-1 sm:gap-1.5">
+                                    ${row.map(num => {
+                                        if (num === null) {
+                                            return `<div class="aspect-square rounded-lg bg-slate-200/60 border border-slate-300/50"></div>`;
+                                        }
+                                        const isMarked = !!state.marked[`${cardIdx}-${num}`];
+                                        return `
+                                            <button type="button" onclick="toggleMark(${cardIdx}, ${num})" class="relative aspect-square rounded-lg bg-white border-2 border-notte/20 hover:border-rubino flex items-center justify-center font-display text-base sm:text-xl font-bold text-notte shadow-sm active:scale-95 transition select-none">
+                                                ${num}
+                                                ${isMarked ? `<div class="fagiolo">${num}</div>` : ''}
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.toggleMark = (cardIdx, num) => {
+            const key = `${cardIdx}-${num}`;
+            if (state.marked[key]) {
+                delete state.marked[key];
+            } else {
+                state.marked[key] = true;
+            }
+            renderPlayerCards();
+            checkPlayerPrizes();
+        };
+
+        function renderPlayerHeaderAndPrizes() {
+            const drawn = state.drawnNumbers;
+            const last = drawn.length > 0 ? drawn[drawn.length - 1] : null;
+            document.getElementById('player-last-number').textContent = last !== null ? last : '--';
+            document.getElementById('player-smorfia').textContent = last !== null ? SMORFIA[last] : 'In attesa del tabellone...';
+
+            const hist = document.getElementById('player-history');
+            const recent = [...drawn].reverse().slice(1, 6);
+            hist.innerHTML = recent.map(n => `
+                <span class="w-8 h-8 rounded-full bg-white/15 border border-white/30 flex items-center justify-center font-display font-bold text-xs">${n}</span>
+            `).join('');
+
+            const pBar = document.getElementById('player-prizes-bar');
+            pBar.innerHTML = PRIZE_ORDER.map(p => {
+                const won = state.prizes[p];
+                return `
+                    <span class="shrink-0 px-3 py-1 rounded-full text-xs font-bold border ${won ? PRIZE_COLORS[p] : 'bg-white text-slate-400 border-slate-200'}">
+                        ${won ? '🏆 ' : ''}${PRIZE_LABELS[p]}${won ? `: ${won.winner}` : ''}
+                    </span>
+                `;
+            }).join('');
+        }
+
+        // --- RICONOSCIMENTO AUTOMATICO PREMI VALIDI ---
+        function checkPlayerPrizes() {
+            const drawnSet = new Set(state.drawnNumbers);
+            let detected = null; // { prize, cardIdx }
+
+            // Controlla dalla Tombola a scendere per priorità
+            for (let cIdx = 0; cIdx < state.cards.length; cIdx++) {
+                const card = state.cards[cIdx];
+                let totalValidMarked = 0;
+
+                for (let r = 0; r < 3; r++) {
+                    let rowValidMarked = 0;
+                    for (let c = 0; c < 9; c++) {
+                        const n = card[r][c];
+                        if (n !== null && state.marked[`${cIdx}-${n}`] && drawnSet.has(n)) {
+                            rowValidMarked++;
+                            totalValidMarked++;
+                        }
+                    }
+                    if (rowValidMarked >= 5 && !state.prizes.cinquina) detected = { prize: 'cinquina', cardIdx: cIdx };
+                    else if (rowValidMarked >= 4 && !state.prizes.quaterna && !detected) detected = { prize: 'quaterna', cardIdx: cIdx };
+                    else if (rowValidMarked >= 3 && !state.prizes.terna && !detected) detected = { prize: 'terna', cardIdx: cIdx };
+                    else if (rowValidMarked >= 2 && !state.prizes.ambo && !detected) detected = { prize: 'ambo', cardIdx: cIdx };
+                }
+
+                if (totalValidMarked === 15 && !state.prizes.tombola) {
+                    detected = { prize: 'tombola', cardIdx: cIdx };
+                    break;
+                }
+            }
+
+            state.pendingClaim = detected;
+            const banner = document.getElementById('player-claim-banner');
+            if (detected) {
+                document.getElementById('claim-prize-title').textContent = `HAI FATTO ${PRIZE_LABELS[detected.prize]}!`;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        window.claimDetectedPrize = async () => {
+            if (!state.pendingClaim) return;
+            const { prize, cardIdx } = state.pendingClaim;
+            if (state.prizes[prize]) {
+                showToast('Peccato!', `${PRIZE_LABELS[prize]} è già stato vinto.`);
+                state.pendingClaim = null;
+                document.getElementById('player-claim-banner').classList.add('hidden');
+                return;
+            }
+
+            const prizeData = {
+                winner: state.playerName,
+                cardIndex: cardIdx,
+                timestamp: Date.now()
+            };
+
+            state.prizes[prize] = prizeData;
+            state.pendingClaim = null;
+            document.getElementById('player-claim-banner').classList.add('hidden');
+
+            if (db && currentUser) {
+                try {
+                    await updateDoc(getRoomDocRef(state.roomCode), {
+                        [`prizes.${prize}`]: prizeData
+                    });
+                } catch (e) {
+                    console.error("Errore dichiarazione premio:", e);
+                }
+            } else {
+                playWinFanfare();
+                fireConfetti(prize === 'tombola');
+                showToast(`${PRIZE_LABELS[prize]}!`, `Complimenti ${state.playerName}! 🎉`, 'win');
+            }
+        };
+
+        // --- AVVIO ALL'APERTURA DELLA PAGINA ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            lucide.createIcons();
+            await initFirebase();
+
+            // Controlla parametri URL (es. da QR code ?room=XXXX&role=player)
+            const params = new URLSearchParams(window.location.search);
+            const roomParam = params.get('room');
+            const roleParam = params.get('role');
+
+            if (roomParam && roleParam === 'player') {
+                enterPlayerSetup(roomParam.toUpperCase());
+            } else {
+                showView('view-lobby');
+            }
+        });
+    </script>
+</body>
+</html>
+```
